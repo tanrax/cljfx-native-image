@@ -1,0 +1,46 @@
+name: Windows
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: graalvm
+          java-version: "25"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: DeLaGuardo/setup-clojure@13.4
+        with:
+          cli: latest
+
+      # native-image finds Visual Studio by itself
+      - name: Native image
+        shell: pwsh
+        run: clojure -T:build native
+
+      # A GUI program has no console: check the exit code of the process.
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          Get-Item target\sum.exe | Select-Object Name, Length
+          $env:SUM_SMOKE_TEST = "1"
+          $p = Start-Process target\sum.exe -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Smoke test timed out" }
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
+          $bytes = [IO.File]::ReadAllBytes("target\sum.exe")
+          $pe = [BitConverter]::ToInt32($bytes, 0x3c)
+          $subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5c)
+          Write-Host "PE subsystem: $subsystem (2 = GUI, 3 = console)"
+          if ($subsystem -ne 2) { throw "Expected a GUI executable" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sum-windows-x64
+          path: target/sum.exe

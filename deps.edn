@@ -1,0 +1,25 @@
+{:paths ["src"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}
+        cljfx/cljfx {:mvn/version "1.10.366"
+                     :exclusions [org.openjfx/javafx-base
+                                  org.openjfx/javafx-controls
+                                  org.openjfx/javafx-graphics
+                                  org.openjfx/javafx-media
+                                  org.openjfx/javafx-web]}
+        org.openjfx/javafx-base$mac-aarch64 {:mvn/version "27.0.1"}
+        org.openjfx/javafx-controls$mac-aarch64 {:mvn/version "27.0.1"}
+        org.openjfx/javafx-graphics$mac-aarch64 {:mvn/version "27.0.1"}
+        org.openjfx/javafx-base$linux {:mvn/version "27.0.1"}
+        org.openjfx/javafx-controls$linux {:mvn/version "27.0.1"}
+        org.openjfx/javafx-graphics$linux {:mvn/version "27.0.1"}
+        org.openjfx/javafx-base$win {:mvn/version "27.0.1"}
+        org.openjfx/javafx-controls$win {:mvn/version "27.0.1"}
+        org.openjfx/javafx-graphics$win {:mvn/version "27.0.1"}}
+ :aliases
+ {:run {:main-opts ["-m" "sum.infra.ui"]
+        :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}
+  :native {:extra-deps {us.hebi.graalvm/jfx-static-feature {:mvn/version "1.1.1"}
+                        ;; must match the JavaFX version exactly
+                        us.hebi.graalvm/jfx-static-libs {:mvn/version "27.0.1"}}}
+  :build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.14"}}
+          :ns-default build}}}

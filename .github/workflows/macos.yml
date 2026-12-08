@@ -1,0 +1,35 @@
+name: macOS
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: graalvm
+          java-version: "25"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: DeLaGuardo/setup-clojure@13.4
+        with:
+          cli: latest
+
+      - name: Native image
+        run: clojure -T:build native
+
+      - name: Smoke test
+        run: |
+          ls -lh target/sum
+          otool -L target/sum
+          SUM_SMOKE_TEST=1 target/sum
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sum-macos-arm64
+          path: target/sum

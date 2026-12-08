@@ -1,0 +1,62 @@
+name: Linux
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential zlib1g-dev libgtk-3-dev libxtst-dev \
+            libxxf86vm-dev libgl1-mesa-dev libpango1.0-dev xvfb
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: graalvm
+          java-version: "25"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: DeLaGuardo/setup-clojure@13.4
+        with:
+          cli: latest
+
+      # JavaFX has to start during AOT compilation, so it needs a display.
+      - name: Native image
+        run: xvfb-run -a clojure -T:build native
+
+      - name: Shared libraries
+        run: |
+          ls -lh target/sum
+          ldd target/sum
+
+      - name: Smoke test
+        run: SUM_SMOKE_TEST=1 timeout 120 xvfb-run -a target/sum
+
+      # A clean machine: no Java, no build tools, only GTK 3.
+      - name: Smoke test on a clean Ubuntu 24.04
+        run: |
+          docker run --rm -v "$PWD/target:/app:ro" ubuntu:24.04 sh -c "
+            set -e
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-3-0 xvfb xauth > /dev/null
+            command -v java && exit 1 || echo 'No Java on this machine'
+            SUM_SMOKE_TEST=1 timeout 120 xvfb-run -a /app/sum"
+
+      - name: Smoke test on a clean Debian 12
+        run: |
+          docker run --rm -v "$PWD/target:/app:ro" debian:12 sh -c "
+            set -e
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-3-0 xvfb xauth > /dev/null
+            SUM_SMOKE_TEST=1 timeout 120 xvfb-run -a /app/sum"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sum-linux-x64
+          path: target/sum
