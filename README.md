@@ -4,7 +4,7 @@ A minimal desktop app in Clojure with [cljfx](https://github.com/cljfx/cljfx) (J
 
 Two inputs, a button and a label with the sum:
 
-![The app adding 2 and 3.5](screenshot.png)
+![The app on macOS adding 2 and 3.5](screenshot.png)
 
 ## Requirements
 
